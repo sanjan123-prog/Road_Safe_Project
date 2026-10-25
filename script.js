@@ -600,7 +600,7 @@ document.querySelectorAll('[data-nav="risk"]').forEach(btn=>{
   });
 });
 
-function openRiskForLocation(loc){
+function openRiskForLocation(loc, navigate=true){
   currentResult = {
     id: loc.id,
     name: loc.name,
@@ -611,7 +611,7 @@ function openRiskForLocation(loc){
       cracks: loc.cracks ?? 0,
       affected: loc.affected ?? 0,
       level: loc.conditionLevel || "low",
-      label: loc.condition || "Inspection record"
+      label: (typeof loc.condition === "object" ? loc.condition.label : loc.condition) || "Inspection record"
     },
     score: loc.score ?? 20,
     risk: loc.risk || "low",
@@ -621,7 +621,7 @@ function openRiskForLocation(loc){
   };
   populateConditionScreen(currentResult);
   populateRiskScreen(currentResult);
-  goTo("risk");
+  if(navigate) goTo("risk");
 }
 
 /* =========================================================
@@ -850,9 +850,9 @@ async function loadInitialData(){
       renderHistory();
     }
 
-    // Set first record as initial sample on Condition/Risk screen
+    // Set first record as initial sample on Condition/Risk screen without leaving Overview
     if(LOCATIONS.length > 0 && !currentResult){
-      openRiskForLocation(LOCATIONS[0]);
+      openRiskForLocation(LOCATIONS[0], false);
     }
 
   } catch(err){
