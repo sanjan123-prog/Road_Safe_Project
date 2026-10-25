@@ -75,24 +75,26 @@ sample_dir = PROJECT_ROOT / "sample_images"
 sample_dir.mkdir(parents=True, exist_ok=True)
 app.mount("/sample_images", StaticFiles(directory=str(sample_dir)), name="sample_images")
 
-# Frontend routes & static serving
+# Frontend routes & static serving (with no-cache headers for dev/hot-reloading)
+NO_CACHE_HEADERS = {"Cache-Control": "no-cache, no-store, must-revalidate", "Pragma": "no-cache", "Expires": "0"}
+
 @app.get("/")
 async def serve_index():
-    return FileResponse(PROJECT_ROOT / "index.html")
+    return FileResponse(PROJECT_ROOT / "index.html", headers=NO_CACHE_HEADERS)
 
 @app.get("/styles.css")
 async def serve_css():
-    return FileResponse(PROJECT_ROOT / "styles.css", media_type="text/css")
+    return FileResponse(PROJECT_ROOT / "styles.css", media_type="text/css", headers=NO_CACHE_HEADERS)
 
 @app.get("/script.js")
 async def serve_js():
-    return FileResponse(PROJECT_ROOT / "script.js", media_type="application/javascript")
+    return FileResponse(PROJECT_ROOT / "script.js", media_type="application/javascript", headers=NO_CACHE_HEADERS)
 
 @app.get("/api.js")
 async def serve_api_client():
     api_js_path = PROJECT_ROOT / "api.js"
     if api_js_path.exists():
-        return FileResponse(api_js_path, media_type="application/javascript")
+        return FileResponse(api_js_path, media_type="application/javascript", headers=NO_CACHE_HEADERS)
     return JSONResponse(status_code=404, content={"detail": "Not found"})
 
 
