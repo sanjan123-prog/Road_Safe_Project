@@ -70,6 +70,11 @@ uploads_dir = PROJECT_ROOT / "uploads"
 uploads_dir.mkdir(parents=True, exist_ok=True)
 app.mount("/uploads", StaticFiles(directory=str(uploads_dir)), name="uploads")
 
+# Mount sample images
+sample_dir = PROJECT_ROOT / "sample_images"
+sample_dir.mkdir(parents=True, exist_ok=True)
+app.mount("/sample_images", StaticFiles(directory=str(sample_dir)), name="sample_images")
+
 # Frontend routes & static serving
 @app.get("/")
 async def serve_index():

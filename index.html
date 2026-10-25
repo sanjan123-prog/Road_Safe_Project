@@ -127,9 +127,15 @@
                 </div>
                 <h3>Upload road image</h3>
                 <p class="body">Drag and drop an image here, or <strong style="color:var(--accent);">browse files</strong></p>
-                <button class="btn btn-secondary btn-sm">Browse Files</button>
-                <p class="caption formats">Supported formats: JPG, JPEG, PNG</p>
-                <input type="file" id="fileInput" accept=".jpg,.jpeg,.png" hidden>
+                <button type="button" class="btn btn-secondary btn-sm" id="browseFilesBtn">Browse Files</button>
+                <p class="caption formats">Supported formats: JPG, JPEG, PNG, WEBP</p>
+                <div class="sample-chips-row" style="margin-top:10px; display:flex; gap:6px; justify-content:center; flex-wrap:wrap;">
+                  <span class="caption" style="align-self:center; font-size:0.75rem;">Or try sample:</span>
+                  <button type="button" class="btn btn-ghost btn-sm" style="font-size:0.75rem; padding:4px 8px; border:1px solid var(--border);" id="samplePotholeBtn">Pothole</button>
+                  <button type="button" class="btn btn-ghost btn-sm" style="font-size:0.75rem; padding:4px 8px; border:1px solid var(--border);" id="sampleCrackBtn">Surface Crack</button>
+                  <button type="button" class="btn btn-ghost btn-sm" style="font-size:0.75rem; padding:4px 8px; border:1px solid var(--border);" id="sampleDamageBtn">Multi-Damage</button>
+                </div>
+                <input type="file" id="fileInput" accept=".jpg,.jpeg,.png,.webp,.bmp,.jfif" hidden>
               </div>
 
               <div class="upload-preview" id="uploadPreview">

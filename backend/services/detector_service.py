@@ -38,7 +38,8 @@ def process_road_analysis(
     map_x: float = 50.0,
     map_y: float = 50.0,
     latitude: Optional[float] = None,
-    longitude: Optional[float] = None
+    longitude: Optional[float] = None,
+    conf_threshold: float = 0.12
 ) -> Dict[str, Any]:
     """
     Validates uploaded image and executes damage detection & risk assessment.
@@ -67,7 +68,7 @@ def process_road_analysis(
     # Run YOLO detection
     pred_res = detector.predict(
         image_path=str(orig_path),
-        conf_threshold=0.25,
+        conf_threshold=conf_threshold,
         save_annotated=True
     )
 

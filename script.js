@@ -291,8 +291,13 @@ fileInput.addEventListener("change", e=>{
 });
 
 function handleFile(file){
-  if(!/image\/(jpeg|jpg|png)/.test(file.type)){
-    showToast("Unsupported file — please upload a JPG or PNG image", true);
+  if(!file){
+    showToast("No file selected", true);
+    return;
+  }
+  const isImage = (file.type && /^image\//i.test(file.type)) || /\.(jpe?g|png|webp|bmp|gif|jfif)$/i.test(file.name || "");
+  if(!isImage){
+    showToast("Unsupported file — please upload a JPG, JPEG, or PNG image", true);
     return;
   }
   uploadedFile = file;
@@ -306,8 +311,41 @@ function handleFile(file){
   $("#fileName").textContent = file.name;
   dropzone.style.display = "none";
   uploadPreview.classList.add("is-active");
-  showToast("Image selected for analysis");
+  showToast("Image ready for analysis");
+
+  // Automatically default location if none selected yet so user is never blocked
+  if(!selectedLocation){
+    selectedLocation = { name: "Roadway Section", area: "Inspection Sector", x: 50.0, y: 50.0 };
+    const rEl = $("#locRoad"), aEl = $("#locArea"), dEl = $("#locDisplay");
+    if(rEl) rEl.textContent = selectedLocation.name;
+    if(aEl) aEl.textContent = selectedLocation.area;
+    if(dEl) dEl.classList.add("has-value");
+  }
 }
+
+async function loadSampleImage(url, filename){
+  try {
+    const res = await fetch(url);
+    if(!res.ok) throw new Error("Could not load sample");
+    const blob = await res.blob();
+    const file = new File([blob], filename, { type: blob.type || "image/jpeg" });
+    handleFile(file);
+  } catch(e) {
+    showToast("Unable to load sample image", true);
+  }
+}
+
+const samplePotholeBtn = $("#samplePotholeBtn");
+if(samplePotholeBtn) samplePotholeBtn.addEventListener("click", (e)=>{ e.stopPropagation(); loadSampleImage("/sample_images/road_pothole_sample.jpg", "road_pothole_sample.jpg"); });
+
+const sampleCrackBtn = $("#sampleCrackBtn");
+if(sampleCrackBtn) sampleCrackBtn.addEventListener("click", (e)=>{ e.stopPropagation(); loadSampleImage("/sample_images/road_crack_sample.jpg", "road_crack_sample.jpg"); });
+
+const sampleDamageBtn = $("#sampleDamageBtn");
+if(sampleDamageBtn) sampleDamageBtn.addEventListener("click", (e)=>{ e.stopPropagation(); loadSampleImage("/sample_images/road_damage_sample.jpg", "road_damage_sample.jpg"); });
+
+const browseBtn = $("#browseFilesBtn");
+if(browseBtn) browseBtn.addEventListener("click", (e)=>{ e.stopPropagation(); fileInput.click(); });
 
 $("#removeImgBtn").addEventListener("click", ()=>{
   uploadedFile = null;
@@ -435,12 +473,21 @@ const analyzeBtn = $("#analyzeBtn");
 
 analyzeBtn.addEventListener("click", async ()=>{
   if(!uploadedFile){
-    showToast("Please upload a road image before analyzing", true);
+    showToast("Please upload or select a road image first", true);
     return;
   }
+  // Auto-assign default location if user didn't open the map picker
   if(!selectedLocation){
-    showToast("Please select a road location on the map", true);
-    return;
+    selectedLocation = {
+      name: "Roadway Section",
+      area: "Inspection Sector",
+      x: 50.0,
+      y: 50.0
+    };
+    const rEl = $("#locRoad"), aEl = $("#locArea"), dEl = $("#locDisplay");
+    if(rEl) rEl.textContent = selectedLocation.name;
+    if(aEl) aEl.textContent = selectedLocation.area;
+    if(dEl) dEl.classList.add("has-value");
   }
 
   const origText = analyzeBtn.textContent;

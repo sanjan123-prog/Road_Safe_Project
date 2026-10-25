@@ -1,23 +1,40 @@
 /**
  * RoadSafe Reusable API Client
- * Uses relative API base paths by default, configurable via window.ROADSAFE_API_BASE.
+ * Automatically resolves API base URL:
+ * - If running from http://localhost:8000: uses relative ""
+ * - If running from file:/// or another port (e.g. Live Server :5500): points to http://localhost:8000
  */
 (function(window) {
   "use strict";
 
-  const BASE_URL = window.ROADSAFE_API_BASE || "";
+  let BASE_URL = window.ROADSAFE_API_BASE || "";
+  if (!BASE_URL) {
+    if (window.location.protocol === "file:") {
+      BASE_URL = "http://localhost:8000";
+    } else if (window.location.hostname === "localhost" && window.location.port !== "8000") {
+      BASE_URL = "http://localhost:8000";
+    } else if (window.location.hostname === "127.0.0.1" && window.location.port !== "8000") {
+      BASE_URL = "http://127.0.0.1:8000";
+    }
+  }
 
   async function request(endpoint, options = {}) {
     const url = `${BASE_URL}${endpoint}`;
     try {
       const response = await fetch(url, options);
-      const isJson = (response.headers.get("content-type") || "").includes("application/json");
+      const contentType = response.headers.get("content-type") || "";
+      const isJson = contentType.includes("application/json");
       const data = isJson ? await response.json() : await response.text();
 
       if (!response.ok) {
-        const errorMsg = (data && data.detail) 
-          ? (typeof data.detail === "object" ? (data.detail.message || JSON.stringify(data.detail)) : data.detail)
-          : `HTTP ${response.status}: ${response.statusText}`;
+        let errorMsg = `HTTP ${response.status}: ${response.statusText}`;
+        if (data && data.detail) {
+          if (typeof data.detail === "object") {
+            errorMsg = data.detail.message || JSON.stringify(data.detail);
+          } else {
+            errorMsg = data.detail;
+          }
+        }
         const err = new Error(errorMsg);
         err.status = response.status;
         err.data = data;
@@ -25,14 +42,18 @@
       }
       return data;
     } catch (err) {
-      if (err.name === "TypeError" && err.message.includes("fetch")) {
-        throw new Error("Cannot connect to RoadSafe backend server. Please verify the Python service is running.");
+      if (err.name === "TypeError" && (err.message.includes("fetch") || err.message.includes("network") || err.message.includes("Failed"))) {
+        throw new Error("Cannot connect to RoadSafe backend at " + (BASE_URL || window.location.origin) + ". Please ensure 'python run.py' is running.");
       }
       throw err;
     }
   }
 
   const API = {
+    getBaseUrl() {
+      return BASE_URL;
+    },
+
     getHealth() {
       return request("/api/health");
     },

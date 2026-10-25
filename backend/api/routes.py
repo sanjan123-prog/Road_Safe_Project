@@ -15,8 +15,12 @@ from backend.schemas.inspection import AnalyticsSummary, RiskMapResponse
 
 router = APIRouter(prefix="/api", tags=["RoadSafe Core APIs"])
 
-ALLOWED_MIME_TYPES = {"image/jpeg", "image/png", "image/jpg"}
-MAX_FILE_SIZE_BYTES = 15 * 1024 * 1024  # 15 MB limit
+ALLOWED_MIME_TYPES = {
+    "image/jpeg", "image/png", "image/jpg", "image/webp", "image/bmp",
+    "image/pjpeg", "image/jfif", "application/octet-stream"
+}
+VALID_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".jfif"}
+MAX_FILE_SIZE_BYTES = 25 * 1024 * 1024  # 25 MB limit
 
 
 @router.get("/health")
@@ -68,6 +72,7 @@ async def analyze_road_image(
     area: str = Form("Inspection Sector"),
     map_x: float = Form(50.0),
     map_y: float = Form(50.0),
+    conf_threshold: float = Form(0.12),
     latitude: Optional[float] = Form(None),
     longitude: Optional[float] = Form(None),
     save_to_history: bool = Form(True),
@@ -77,11 +82,13 @@ async def analyze_road_image(
     Main image analysis endpoint.
     Runs YOLO road damage detection, extracts features, calculates risk, and saves record.
     """
-    # 1. Validate file format
-    if file.content_type not in ALLOWED_MIME_TYPES:
+    # 1. Validate file format and extension
+    file_ext = Path(file.filename or "").suffix.lower()
+    is_valid_type = (file.content_type in ALLOWED_MIME_TYPES) or (file_ext in VALID_EXTENSIONS)
+    if not is_valid_type:
         raise HTTPException(
             status_code=400,
-            detail=f"Invalid file type '{file.content_type}'. Please upload JPG or PNG images."
+            detail=f"Invalid file type '{file_ext or file.content_type}'. Please upload a JPG, JPEG, PNG, or WEBP image."
         )
 
     # 2. Read bytes and check size
@@ -89,7 +96,7 @@ async def analyze_road_image(
     if len(image_bytes) == 0:
         raise HTTPException(status_code=400, detail="Uploaded file is empty.")
     if len(image_bytes) > MAX_FILE_SIZE_BYTES:
-        raise HTTPException(status_code=413, detail="File size exceeds maximum allowable limit of 15 MB.")
+        raise HTTPException(status_code=413, detail="File size exceeds maximum allowable limit of 25 MB.")
 
     # 3. Check detector readiness
     detector = get_detector()
@@ -119,7 +126,8 @@ async def analyze_road_image(
             map_x=map_x,
             map_y=map_y,
             latitude=latitude,
-            longitude=longitude
+            longitude=longitude,
+            conf_threshold=conf_threshold
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Inference error: {str(e)}")
