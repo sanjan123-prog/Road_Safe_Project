@@ -89,10 +89,10 @@
         </div>
 
         <div class="stat-row">
-          <div class="stat"><div class="num">124</div><div class="lbl">Roads inspected</div></div>
-          <div class="stat"><div class="num">18</div><div class="lbl">Locations requiring attention</div></div>
-          <div class="stat"><div class="num">6</div><div class="lbl">High-risk locations</div></div>
-          <div class="stat"><div class="num">32</div><div class="lbl">Recent reports</div></div>
+          <div class="stat"><div class="num" id="statInspected">—</div><div class="lbl">Roads inspected</div></div>
+          <div class="stat"><div class="num" id="statAttention">—</div><div class="lbl">Locations requiring attention</div></div>
+          <div class="stat"><div class="num" id="statHighRisk">—</div><div class="lbl">High-risk locations</div></div>
+          <div class="stat"><div class="num" id="statRecent">—</div><div class="lbl">Recent reports</div></div>
         </div>
 
         <div class="map-panel">
@@ -273,6 +273,7 @@
 
         <div class="result-actions">
           <button class="btn btn-primary" data-nav="risk">View Risk Assessment</button>
+          <button class="btn btn-secondary" id="downloadAnnotatedBtn">Download Image</button>
           <button class="btn btn-secondary" data-nav="analyze">Return to Analysis</button>
         </div>
       </section>
@@ -328,6 +329,7 @@
 
         <div class="result-actions">
           <button class="btn btn-primary" data-nav="riskmap">View on Risk Map</button>
+          <button class="btn btn-secondary" id="downloadReportBtn">Download Report (JSON)</button>
           <button class="btn btn-secondary" data-nav="analyze">Analyze Another Road</button>
         </div>
       </section>
@@ -523,6 +525,7 @@
 <!-- ============ TOASTS ============ -->
 <div class="toast-region" id="toastRegion" aria-live="polite"></div>
 
+<script src="api.js"></script>
 <script src="script.js"></script>
 </body>
 </html>

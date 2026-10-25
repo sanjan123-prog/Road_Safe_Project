@@ -1,0 +1,159 @@
+{
+  "dataset_rows": 10000,
+  "train_rows": 8000,
+  "test_rows": 2000,
+  "feature_names": [
+    "Temperature(F)",
+    "Humidity(%)",
+    "Pressure(in)",
+    "Visibility(mi)",
+    "Wind_Speed(mph)",
+    "Precipitation(in)",
+    "Amenity",
+    "Bump",
+    "Crossing",
+    "Give_Way",
+    "Junction",
+    "No_Exit",
+    "Railway",
+    "Roundabout",
+    "Station",
+    "Stop",
+    "Traffic_Calming",
+    "Traffic_Signal",
+    "Turning_Loop",
+    "Hour",
+    "DayOfWeek",
+    "Month",
+    "Is_Weekend",
+    "Is_Night"
+  ],
+  "logistic_regression": {
+    "f1_macro": 0.4721,
+    "f1_high_severity": 0.3156,
+    "roc_auc": 0.5243,
+    "confusion_matrix": [
+      [
+        815,
+        702
+      ],
+      [
+        261,
+        222
+      ]
+    ],
+    "classification_report": {
+      "0": {
+        "precision": 0.7574349442379182,
+        "recall": 0.5372445616348055,
+        "f1-score": 0.6286155032780563,
+        "support": 1517.0
+      },
+      "1": {
+        "precision": 0.24025974025974026,
+        "recall": 0.45962732919254656,
+        "f1-score": 0.31556503198294245,
+        "support": 483.0
+      },
+      "accuracy": 0.5185,
+      "macro avg": {
+        "precision": 0.49884734224882926,
+        "recall": 0.49843594541367603,
+        "f1-score": 0.4720902676304993,
+        "support": 2000.0
+      },
+      "weighted avg": {
+        "precision": 0.6325371324771882,
+        "recall": 0.5185,
+        "f1-score": 0.5530138144602863,
+        "support": 2000.0
+      }
+    }
+  },
+  "random_forest": {
+    "f1_macro": 0.4984,
+    "f1_high_severity": 0.2375,
+    "roc_auc": 0.4998,
+    "confusion_matrix": [
+      [
+        1154,
+        363
+      ],
+      [
+        369,
+        114
+      ]
+    ],
+    "classification_report": {
+      "0": {
+        "precision": 0.757715036112935,
+        "recall": 0.7607119314436388,
+        "f1-score": 0.7592105263157894,
+        "support": 1517.0
+      },
+      "1": {
+        "precision": 0.2389937106918239,
+        "recall": 0.2360248447204969,
+        "f1-score": 0.2375,
+        "support": 483.0
+      },
+      "accuracy": 0.634,
+      "macro avg": {
+        "precision": 0.4983543734023794,
+        "recall": 0.49836838808206785,
+        "f1-score": 0.4983552631578947,
+        "support": 2000.0
+      },
+      "weighted avg": {
+        "precision": 0.6324438360237367,
+        "recall": 0.634,
+        "f1-score": 0.6332174342105263,
+        "support": 2000.0
+      }
+    }
+  },
+  "top_feature_importances": [
+    {
+      "feature": "Temperature(F)",
+      "importance": 0.1383
+    },
+    {
+      "feature": "Humidity(%)",
+      "importance": 0.1343
+    },
+    {
+      "feature": "Pressure(in)",
+      "importance": 0.1276
+    },
+    {
+      "feature": "Wind_Speed(mph)",
+      "importance": 0.1229
+    },
+    {
+      "feature": "Visibility(mi)",
+      "importance": 0.0936
+    },
+    {
+      "feature": "Hour",
+      "importance": 0.0889
+    },
+    {
+      "feature": "Month",
+      "importance": 0.058
+    },
+    {
+      "feature": "DayOfWeek",
+      "importance": 0.0548
+    },
+    {
+      "feature": "Precipitation(in)",
+      "importance": 0.0511
+    },
+    {
+      "feature": "Is_Night",
+      "importance": 0.0173
+    }
+  ],
+  "model_artifact": "C:\\Users\\chint\\OneDrive\\Documents\\ml_hci_project\\ml\\artifacts\\models\\accident_models.pkl",
+  "target_definition": "High_Severity = 1 (Severity >= 3), 0 (Severity <= 2)"
+}

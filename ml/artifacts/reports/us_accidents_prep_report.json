@@ -1,0 +1,41 @@
+{
+  "source": "non_existent.csv",
+  "is_synthetic": true,
+  "raw_rows_inspected": 100,
+  "clean_rows": 100,
+  "feature_count": 24,
+  "features": [
+    "Temperature(F)",
+    "Humidity(%)",
+    "Pressure(in)",
+    "Visibility(mi)",
+    "Wind_Speed(mph)",
+    "Precipitation(in)",
+    "Amenity",
+    "Bump",
+    "Crossing",
+    "Give_Way",
+    "Junction",
+    "No_Exit",
+    "Railway",
+    "Roundabout",
+    "Station",
+    "Stop",
+    "Traffic_Calming",
+    "Traffic_Signal",
+    "Turning_Loop",
+    "Hour",
+    "DayOfWeek",
+    "Month",
+    "Is_Weekend",
+    "Is_Night"
+  ],
+  "severity_distribution": {
+    "2": 70,
+    "3": 19,
+    "1": 6,
+    "4": 5
+  },
+  "high_severity_ratio": 0.24,
+  "output_path": "C:\\Users\\chint\\AppData\\Local\\Temp\\pytest-of-chint\\pytest-3\\test_data_preparation_pipeline0\\test_us_accidents.csv"
+}

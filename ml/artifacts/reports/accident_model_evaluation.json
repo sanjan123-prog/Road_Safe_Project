@@ -1,0 +1,41 @@
+{
+  "evaluation_dataset_rows": 10000,
+  "target": "High_Severity",
+  "random_forest": {
+    "model_name": "Random Forest Classifier",
+    "accuracy": 0.8663,
+    "precision_macro": 0.8129,
+    "recall_macro": 0.8497,
+    "f1_macro": 0.828,
+    "roc_auc": 0.9167,
+    "confusion_matrix": [
+      [
+        6690,
+        897
+      ],
+      [
+        440,
+        1973
+      ]
+    ]
+  },
+  "logistic_regression": {
+    "model_name": "Logistic Regression",
+    "accuracy": 0.5288,
+    "precision_macro": 0.5155,
+    "recall_macro": 0.5212,
+    "f1_macro": 0.4873,
+    "roc_auc": 0.5394,
+    "confusion_matrix": [
+      [
+        4066,
+        3521
+      ],
+      [
+        1191,
+        1222
+      ]
+    ]
+  },
+  "note": "Evaluated on US Accidents sample. Classifies crash severity based on atmospheric & road attributes."
+}

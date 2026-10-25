@@ -1,0 +1,43 @@
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Virtual Environments
+venv/
+env/
+.venv/
+
+# Environment Variables
+.env
+
+# SQLite Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Uploads and temporary images
+uploads/originals/*
+uploads/annotated/*
+!uploads/originals/.gitkeep
+!uploads/annotated/.gitkeep
+
+# Datasets (large files excluded from git)
+data/
+*.zip
+*.tar.gz
+*.csv.gz
+
+# Large YOLO Run artifacts
+ml/runs/
+runs/
+*.pt
+!ml/artifacts/weights/.gitkeep
+
+# Operating System
+.DS_Store
+Thumbs.db

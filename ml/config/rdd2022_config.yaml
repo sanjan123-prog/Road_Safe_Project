@@ -1,0 +1,27 @@
+# YOLOv8 Dataset Configuration for RDD2022 Road Damage Detection
+# Reference: https://arxiv.org/abs/2209.08538
+# Kaggle: https://www.kaggle.com/datasets/aliabdelmenam/rdd-2022
+
+path: ../data/rdd2022_yolo  # dataset root dir (relative to execution dir or absolute)
+train: images/train
+val: images/val
+test: images/test
+
+# Classes:
+# D00: Longitudinal Cracks
+# D10: Transverse Cracks
+# D20: Alligator Cracks
+# D40: Potholes
+names:
+  0: D00 - Longitudinal Crack
+  1: D10 - Transverse Crack
+  2: D20 - Alligator Crack
+  3: D40 - Pothole
+
+# Hyperparameter defaults
+epochs: 50
+batch_size: 16
+imgsz: 640
+patience: 10
+workers: 4
+optimizer: AdamW
