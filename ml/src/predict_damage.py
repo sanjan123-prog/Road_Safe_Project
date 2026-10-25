@@ -34,12 +34,50 @@ CLASS_NAMES = {
 }
 
 
+def box_iou(b1: List[float], b2: List[float]) -> float:
+    """Calculates Intersection-over-Union for two [x1, y1, x2, y2] bounding boxes."""
+    x1 = max(b1[0], b2[0])
+    y1 = max(b1[1], b2[1])
+    x2 = min(b1[2], b2[2])
+    y2 = min(b1[3], b2[3])
+    inter_w = max(0.0, x2 - x1)
+    inter_h = max(0.0, y2 - y1)
+    inter = inter_w * inter_h
+    area1 = max(0.0, b1[2] - b1[0]) * max(0.0, b1[3] - b1[1])
+    area2 = max(0.0, b2[2] - b2[0]) * max(0.0, b2[3] - b2[1])
+    union = area1 + area2 - inter
+    return inter / union if union > 0 else 0.0
+
+
+def apply_nms(detections: List[Dict[str, Any]], iou_thresh: float = 0.40) -> List[Dict[str, Any]]:
+    """Deduplicates overlapping bounding boxes across ensemble models."""
+    if not detections:
+        return []
+    sorted_dets = sorted(detections, key=lambda d: d.get("confidence", 0.0), reverse=True)
+    keep = []
+    while sorted_dets:
+        best = sorted_dets.pop(0)
+        keep.append(best)
+        sorted_dets = [
+            d for d in sorted_dets
+            if box_iou(best["bbox"], d["bbox"]) < iou_thresh
+        ]
+    return keep
+
+
 class RoadDamageDetector:
     """Manages YOLO road damage detector inference and annotation."""
 
     def __init__(self, weights_path: Optional[str] = None):
+        self.weights_path: Optional[str] = None
+        self.model = None
+        self.pothole_model = None
+        self.rdd_model = None
+        self.model_name = "YOLOv8-RDD2022-Ensemble"
+
         if weights_path is not None:
             self.candidate_paths = [weights_path]
+            self._load_explicit(weights_path)
         else:
             self.candidate_paths = [
                 os.getenv("ROADSAFE_WEIGHTS_PATH"),
@@ -47,31 +85,58 @@ class RoadDamageDetector:
                 str(PROJECT_ROOT / "ml" / "artifacts" / "weights" / "rdd2022_yolo.pt"),
                 str(PROJECT_ROOT / "best.pt")
             ]
-        self.weights_path: Optional[str] = None
-        self.model = None
-        self.model_name = "YOLOv8-RDD2022"
-        self._load_model()
+            self._load_default()
 
-    def _load_model(self):
-        """Attempts to load model weights if available on disk."""
-        for path in self.candidate_paths:
-            if path and os.path.exists(path):
-                self.weights_path = path
-                break
-
-        if not self.weights_path:
+    def _load_explicit(self, weights_path: str):
+        if not os.path.exists(weights_path):
             return
-
         try:
             from ultralytics import YOLO
-            self.model = YOLO(self.weights_path)
+            self.model = YOLO(weights_path)
+            self.weights_path = weights_path
+            self.model_name = "YOLOv8-Custom"
         except Exception as e:
-            print(f"[RoadDamageDetector] Warning: Failed to load YOLO from {self.weights_path}: {e}")
+            print(f"[RoadDamageDetector] Warning: Failed to load YOLO from {weights_path}: {e}")
             self.model = None
 
+    def _load_default(self):
+        """Attempts to load specialized pothole & RDD2022 defect detectors, or fallback to best.pt."""
+        from ultralytics import YOLO
+
+        pothole_path = PROJECT_ROOT / "ml" / "artifacts" / "weights" / "pothole_detector.pt"
+        rdd_path = PROJECT_ROOT / "ml" / "artifacts" / "weights" / "rdd2022_detector.pt"
+
+        # Load specialized pothole detector if available
+        if pothole_path.exists():
+            try:
+                self.pothole_model = YOLO(str(pothole_path))
+                self.weights_path = str(pothole_path)
+            except Exception as e:
+                print(f"[RoadDamageDetector] Warning loading pothole detector: {e}")
+
+        # Load specialized RDD2022 crack detector if available
+        if rdd_path.exists():
+            try:
+                self.rdd_model = YOLO(str(rdd_path))
+                if not self.weights_path:
+                    self.weights_path = str(rdd_path)
+            except Exception as e:
+                print(f"[RoadDamageDetector] Warning loading RDD detector: {e}")
+
+        # Fallback to candidate paths if neither specialized model is loaded
+        if not self.pothole_model and not self.rdd_model:
+            for path in self.candidate_paths:
+                if path and os.path.exists(path):
+                    try:
+                        self.model = YOLO(path)
+                        self.weights_path = path
+                        break
+                    except Exception as e:
+                        print(f"[RoadDamageDetector] Warning loading {path}: {e}")
+
     def is_loaded(self) -> bool:
-        """Returns True if a real YOLO model is initialized with valid weights."""
-        return self.model is not None
+        """Returns True if at least one real YOLO model is initialized with valid weights."""
+        return (self.model is not None) or (self.pothole_model is not None) or (self.rdd_model is not None)
 
     def get_status(self) -> Dict[str, Any]:
         """Returns detailed status information regarding the detector weights."""
@@ -81,6 +146,8 @@ class RoadDamageDetector:
                 "weights_path": self.weights_path,
                 "model_name": self.model_name,
                 "classes": CLASS_NAMES,
+                "has_pothole_model": self.pothole_model is not None,
+                "has_rdd_model": self.rdd_model is not None,
                 "message": "Model weights loaded and operational for damage detection."
             }
         else:
@@ -99,6 +166,18 @@ class RoadDamageDetector:
                 )
             }
 
+    def _map_rdd_class(self, cls_idx: int, model_names: dict) -> Tuple[int, str]:
+        raw = str(model_names.get(cls_idx, "")).lower()
+        if "longitudinal" in raw or "d00" in raw:
+            return 0, CLASS_NAMES[0]
+        elif "transverse" in raw or "d10" in raw:
+            return 1, CLASS_NAMES[1]
+        elif "alligator" in raw or "d20" in raw:
+            return 2, CLASS_NAMES[2]
+        elif "pothole" in raw or "d40" in raw:
+            return 3, CLASS_NAMES[3]
+        return cls_idx, CLASS_NAMES.get(cls_idx, f"Class {cls_idx}")
+
     def predict(
         self,
         image_path: str,
@@ -109,7 +188,6 @@ class RoadDamageDetector:
     ) -> Dict[str, Any]:
         """
         Executes YOLO damage detection on an image.
-        
         Raises RuntimeError if model weights are not loaded.
         """
         if not self.is_loaded():
@@ -124,30 +202,77 @@ class RoadDamageDetector:
         img = Image.open(image_path).convert("RGB")
         img_width, img_height = img.size
 
-        # Run inference
-        results = self.model.predict(
-            source=image_path,
-            conf=conf_threshold,
-            iou=iou_threshold,
-            save=False,
-            verbose=False
-        )
+        raw_detections = []
 
-        detections = []
-        if results and len(results) > 0:
-            boxes = results[0].boxes
-            for box in boxes:
-                xyxy = box.xyxy[0].tolist()
-                conf = float(box.conf[0].item())
-                cls_id = int(box.cls[0].item())
-                cls_name = CLASS_NAMES.get(cls_id, f"Class {cls_id}")
+        # 1. Specialized Pothole Model Inference (D40)
+        if self.pothole_model:
+            try:
+                p_results = self.pothole_model.predict(
+                    source=image_path,
+                    conf=conf_threshold,
+                    iou=iou_threshold,
+                    save=False,
+                    verbose=False
+                )
+                if p_results and len(p_results) > 0:
+                    for box in p_results[0].boxes:
+                        raw_detections.append({
+                            "class_id": 3,
+                            "class_name": CLASS_NAMES[3],
+                            "confidence": float(box.conf[0].item()),
+                            "bbox": box.xyxy[0].tolist()
+                        })
+            except Exception as e:
+                print(f"[RoadDamageDetector] Pothole inference error: {e}")
 
-                detections.append({
-                    "class_id": cls_id,
-                    "class_name": cls_name,
-                    "confidence": conf,
-                    "bbox": xyxy
-                })
+        # 2. Specialized RDD2022 Model Inference (D00, D10, D20, D40)
+        if self.rdd_model:
+            try:
+                r_results = self.rdd_model.predict(
+                    source=image_path,
+                    conf=conf_threshold,
+                    iou=iou_threshold,
+                    save=False,
+                    verbose=False
+                )
+                if r_results and len(r_results) > 0:
+                    for box in r_results[0].boxes:
+                        raw_cls = int(box.cls[0].item())
+                        cid, cname = self._map_rdd_class(raw_cls, self.rdd_model.names)
+                        raw_detections.append({
+                            "class_id": cid,
+                            "class_name": cname,
+                            "confidence": float(box.conf[0].item()),
+                            "bbox": box.xyxy[0].tolist()
+                        })
+            except Exception as e:
+                print(f"[RoadDamageDetector] RDD inference error: {e}")
+
+        # 3. Single / Explicit Fallback Model Inference
+        if not self.pothole_model and not self.rdd_model and self.model:
+            try:
+                results = self.model.predict(
+                    source=image_path,
+                    conf=conf_threshold,
+                    iou=iou_threshold,
+                    save=False,
+                    verbose=False
+                )
+                if results and len(results) > 0:
+                    for box in results[0].boxes:
+                        cls_id = int(box.cls[0].item())
+                        cls_name = CLASS_NAMES.get(cls_id, f"Class {cls_id}")
+                        raw_detections.append({
+                            "class_id": cls_id,
+                            "class_name": cls_name,
+                            "confidence": float(box.conf[0].item()),
+                            "bbox": box.xyxy[0].tolist()
+                        })
+            except Exception as e:
+                print(f"[RoadDamageDetector] Model inference error: {e}")
+
+        # Apply Non-Maximum Suppression to deduplicate
+        detections = apply_nms(raw_detections, iou_thresh=iou_threshold)
 
         # Feature extraction
         features = extract_damage_features(detections, img_width, img_height)
@@ -166,7 +291,7 @@ class RoadDamageDetector:
                 cls_name = det["class_name"]
                 conf = det["confidence"]
                 x1, y1, x2, y2 = det["bbox"]
-                color = CLASS_COLORS.get(cls_id, (255, 0, 0))
+                color = CLASS_COLORS.get(cls_id, (220, 38, 38))
 
                 # Draw box
                 draw.rectangle([x1, y1, x2, y2], outline=color, width=3)
