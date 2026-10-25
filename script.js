@@ -551,23 +551,31 @@ analyzeBtn.addEventListener("click", async ()=>{
    POPULATE CONDITION & RISK SCREENS
    ========================================================= */
 function populateConditionScreen(result){
+  if(!result) return;
   const imgEl = $("#conditionImg");
-  imgEl.src = result.image || ROAD_FALLBACK_IMG;
+  if(imgEl) imgEl.src = result.image || ROAD_FALLBACK_IMG;
   
-  const potholes = result.condition.potholes ?? 0;
-  const cracks = result.condition.cracks ?? 0;
-  const affected = result.condition.affected ?? 0;
+  const cond = result.condition || {};
+  const potholes = cond.potholes ?? 0;
+  const cracks = cond.cracks ?? 0;
+  const affected = cond.affected ?? 0;
 
-  $("#potholeCount").textContent = potholes;
-  $("#crackCount").textContent = cracks;
-  $("#affectedPct").textContent = `${affected}%`;
+  const potEl = $("#potholeCount");
+  if(potEl) potEl.textContent = potholes;
+  const crkEl = $("#crackCount");
+  if(crkEl) crkEl.textContent = cracks;
+  const affEl = $("#affectedPct");
+  if(affEl) affEl.textContent = `${affected}%`;
 
   const badge = $("#conditionBadge");
-  badge.className = "condition-badge " + (result.condition.level || "low");
-  badge.textContent = result.condition.label || riskLabel(result.condition.level || "low");
+  if(badge){
+    badge.className = "condition-badge " + (cond.level || "low");
+    badge.textContent = cond.label || riskLabel(cond.level || "low");
+  }
 
   requestAnimationFrame(()=>{
-    $("#affectedBar").style.width = Math.min(affected * 3.5, 100) + "%";
+    const affBar = $("#affectedBar");
+    if(affBar) affBar.style.width = Math.min(affected * 3.5, 100) + "%";
   });
 }
 
@@ -581,39 +589,73 @@ function actionIconSVG(risk){
 }
 
 function populateRiskScreen(result){
+  if(!result) return;
   const risk = result.risk || "low";
-  $("#riskHero").className = "risk-hero " + risk;
-  $("#gaugeScore").textContent = "0";
-  $("#gaugeFill").setAttribute("data-target", result.score ?? 20);
-  $("#gaugeFill").className = "gauge-fill " + risk;
+  const riskHero = $("#riskHero");
+  if(riskHero) riskHero.className = "risk-hero " + risk;
 
-  $("#riskStatus").className = "risk-status " + risk;
-  $("#riskStatusIcon").innerHTML = riskIconSVG(risk);
-  $("#riskStatusText").textContent = riskLabel(risk).toUpperCase() + " RISK";
-  $("#riskStatusNote").textContent =
-    risk === "high" ? "This location shows a strong combination of road damage and conditions associated with higher accident risk."
-    : risk === "med" ? "This location shows moderate wear or conditions worth monitoring before further deterioration."
-    : "This location currently shows no strong indicators of elevated road safety risk.";
+  const gaugeScore = $("#gaugeScore");
+  if(gaugeScore) gaugeScore.textContent = "0";
 
-  $("#riCondition").textContent = result.condition.label || riskLabel(result.condition.level);
-  $("#riTraffic").textContent = result.ctx ? result.ctx.traffic : "Medium";
-  $("#riWeather").textContent = result.ctx ? result.ctx.weather : "Clear";
-  $("#riTime").textContent = result.ctx ? result.ctx.time : "Day";
-  $("#riType").textContent = result.ctx ? result.ctx.roadType.replace(" Road","") : "Urban";
+  // SVG elements use setAttribute("class", ...) — assigning .className directly throws TypeError in SVG DOM
+  const gaugeFill = $("#gaugeFill");
+  if(gaugeFill){
+    gaugeFill.setAttribute("data-target", result.score ?? 20);
+    gaugeFill.setAttribute("class", "gauge-fill " + risk);
+  }
+
+  const riskStatus = $("#riskStatus");
+  if(riskStatus) riskStatus.className = "risk-status " + risk;
+
+  const riskStatusIcon = $("#riskStatusIcon");
+  if(riskStatusIcon) riskStatusIcon.innerHTML = riskIconSVG(risk);
+
+  const riskStatusText = $("#riskStatusText");
+  if(riskStatusText) riskStatusText.textContent = riskLabel(risk).toUpperCase() + " RISK";
+
+  const riskStatusNote = $("#riskStatusNote");
+  if(riskStatusNote){
+    riskStatusNote.textContent =
+      risk === "high" ? "This location shows a strong combination of road damage and conditions associated with higher accident risk."
+      : risk === "med" ? "This location shows moderate wear or conditions worth monitoring before further deterioration."
+      : "This location currently shows no strong indicators of elevated road safety risk.";
+  }
+
+  const cond = result.condition || {};
+  const riCondition = $("#riCondition");
+  if(riCondition) riCondition.textContent = cond.label || riskLabel(cond.level || "low");
+
+  const riTraffic = $("#riTraffic");
+  if(riTraffic) riTraffic.textContent = result.ctx ? result.ctx.traffic : "Medium";
+
+  const riWeather = $("#riWeather");
+  if(riWeather) riWeather.textContent = result.ctx ? result.ctx.weather : "Clear";
+
+  const riTime = $("#riTime");
+  if(riTime) riTime.textContent = result.ctx ? result.ctx.time : "Day";
+
+  const riType = $("#riType");
+  if(riType) riType.textContent = (result.ctx && result.ctx.roadType) ? result.ctx.roadType.replace(" Road","") : "Urban";
 
   const whyList = $("#whyList");
-  whyList.innerHTML = "";
-  const points = result.why && result.why.length ? result.why : ["Pavement in acceptable condition"];
-  points.forEach(p=>{
-    const li = document.createElement("li");
-    li.innerHTML = `<svg width="15" height="15" viewBox="0 0 15 15" fill="none"><circle cx="7.5" cy="7.5" r="6.5" stroke="var(--ink-faint)" stroke-width="1.2"/><path d="M4.8 7.6l1.8 1.8 3.6-4" stroke="var(--ink-soft)" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${p}</span>`;
-    whyList.appendChild(li);
-  });
+  if(whyList){
+    whyList.innerHTML = "";
+    const points = result.why && result.why.length ? result.why : ["Pavement in acceptable condition"];
+    points.forEach(p=>{
+      const li = document.createElement("li");
+      li.innerHTML = `<svg width="15" height="15" viewBox="0 0 15 15" fill="none"><circle cx="7.5" cy="7.5" r="6.5" stroke="var(--ink-faint)" stroke-width="1.2"/><path d="M4.8 7.6l1.8 1.8 3.6-4" stroke="var(--ink-soft)" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${p}</span>`;
+      whyList.appendChild(li);
+    });
+  }
 
   const actionPanel = $("#actionPanel");
-  actionPanel.className = "action-panel " + risk;
-  $("#actionIcon").innerHTML = actionIconSVG(risk);
-  $("#actionText").textContent = result.action || "No immediate high-risk indicators require intervention.";
+  if(actionPanel) actionPanel.className = "action-panel " + risk;
+
+  const actionIcon = $("#actionIcon");
+  if(actionIcon) actionIcon.innerHTML = actionIconSVG(risk);
+
+  const actionText = $("#actionText");
+  if(actionText) actionText.textContent = result.action || "No immediate high-risk indicators require intervention.";
 }
 
 function animateGauge(){
