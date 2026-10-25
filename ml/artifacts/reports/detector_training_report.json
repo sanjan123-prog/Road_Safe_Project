@@ -1,0 +1,16 @@
+{
+  "timestamp": "2026-10-25T09:40:12.272727+00:00",
+  "duration_seconds": 63.4507,
+  "base_model": "yolov8n.pt",
+  "epochs": 3,
+  "batch_size": 8,
+  "imgsz": 320,
+  "device": "cpu",
+  "metrics": {
+    "mAP50": 0.1377788353073886,
+    "mAP50_95": 0.1128197617033277,
+    "precision": 0.0,
+    "recall": 0.0
+  },
+  "saved_weights_path": "C:\\Users\\chint\\OneDrive\\Documents\\ml_hci_project\\ml\\artifacts\\weights\\best.pt"
+}
